@@ -1,6 +1,9 @@
 [
   {
     "id": "seongsan-ilchulbong",
+    "image": "images/seongsan-ilchulbong.png",
+    "needsCheck": ["rainyDayOk"],
+    "checkNote": "강풍·악천후 시 입장 통제가 있고 입장료·운영 시간이 바뀔 수 있어 확인 필요.",
     "name": "성산일출봉",
     "region": "동",
     "climbMinutes": 25,
@@ -8,10 +11,12 @@
     "companions": ["커플", "가족", "친구", "혼자"],
     "tags": ["일출", "바다 전망", "분화구", "세계자연유산"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "바다에서 솟은 거대한 분화구 위로 제주에서 가장 유명한 해돋이를 맞는 곳."
   },
   {
     "id": "saebyeol-oreum",
+    "image": "images/saebyeol-oreum.png",
     "name": "새별오름",
     "region": "서",
     "climbMinutes": 30,
@@ -19,10 +24,14 @@
     "companions": ["친구", "가족", "커플"],
     "tags": ["노을", "억새", "들불축제", "탁 트인 전망"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "가을엔 억새가 일렁이고 해 질 녘엔 서쪽 하늘이 붉게 물드는 서제주의 대표 오름."
   },
   {
     "id": "darangshi-oreum",
+    "image": "images/darangshi-oreum.png",
+    "needsCheck": ["summary"],
+    "checkNote": "'오름의 여왕'이라는 별칭이 따라비오름에도 쓰여 어느 쪽 별칭인지 확인 필요.",
     "name": "다랑쉬오름",
     "region": "동",
     "climbMinutes": 25,
@@ -30,10 +39,12 @@
     "companions": ["커플", "친구", "혼자"],
     "tags": ["억새", "일출", "분화구", "사진 명소"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "달처럼 둥글고 깊은 분화구가 인상적이어서 '오름의 여왕'이라 불리는 곳."
   },
   {
     "id": "yongnuni-oreum",
+    "image": "images/yongnuni-oreum.png",
     "name": "용눈이오름",
     "region": "동",
     "climbMinutes": 20,
@@ -41,10 +52,13 @@
     "companions": ["가족", "커플", "혼자", "친구"],
     "tags": ["억새", "능선", "일출", "사진 명소"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "부드러운 곡선 능선을 천천히 걷기 좋은, 오름 입문자에게 안성맞춤인 오름."
   },
   {
     "id": "ttarabi-oreum",
+    "needsCheck": ["summary"],
+    "checkNote": "'오름의 여왕' 별칭이 다랑쉬오름에도 쓰여 어느 쪽 별칭인지 확인 필요.",
     "name": "따라비오름",
     "region": "중산간",
     "climbMinutes": 40,
@@ -52,10 +66,13 @@
     "companions": ["커플", "친구", "혼자"],
     "tags": ["억새", "노을", "능선", "분화구 세 개"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "세 개의 분화구와 여섯 개의 봉우리가 이어지는 능선이 은빛 억새로 물드는 곳."
   },
   {
     "id": "abu-oreum",
+    "needsCheck": ["tags"],
+    "checkNote": "분화구 둘레 나무 종류(삼나무 등)가 정확한지 확인 필요.",
     "name": "아부오름",
     "region": "중산간",
     "climbMinutes": 15,
@@ -63,10 +80,13 @@
     "companions": ["가족", "커플", "혼자"],
     "tags": ["원형 분화구", "삼나무", "사진 명소", "산책"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "정상 분화구를 한 바퀴 도는 짧고 평탄한 산책길로, 가볍게 들르기 좋은 오름."
   },
   {
     "id": "geum-oreum",
+    "needsCheck": ["rainyDayOk"],
+    "checkNote": "정상 구간 포장·미끄러움 여부를 확인하지 않음.",
     "name": "금오름",
     "region": "서",
     "climbMinutes": 15,
@@ -74,6 +94,7 @@
     "companions": ["가족", "커플", "친구"],
     "tags": ["노을", "분화구 호수", "바다 전망", "사진 명소"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "정상 분화구에 물을 품은 호수가 있고, 협재 바다 너머로 해가 지는 서쪽 명소."
   },
   {
@@ -85,6 +106,7 @@
     "companions": ["가족", "혼자", "커플"],
     "tags": ["바다 전망", "노을", "비행기 구경", "산책"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "공항 근처에서 10분이면 올라 제주 시내와 바다를 한눈에 담을 수 있는 작은 봉우리."
   },
   {
@@ -96,6 +118,7 @@
     "companions": ["혼자", "가족", "커플"],
     "tags": ["노을", "바다 전망", "산책", "도심 가까움"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "예부터 '사봉낙조'로 이름난 제주시 대표 노을 명소로, 동네 산책 코스로도 사랑받는 곳."
   },
   {
@@ -107,10 +130,13 @@
     "companions": ["혼자", "커플", "친구"],
     "tags": ["바다 전망", "해안 절벽", "산책", "숲길"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "해안 절벽을 따라 걷는 산책로에서 탁 트인 북쪽 바다를 만나는 오름."
   },
   {
     "id": "songaksan",
+    "needsCheck": ["climbMinutes"],
+    "checkNote": "정상까지 시간인지 둘레길 전체(약 1시간)인지 기준이 불분명해 확인 필요.",
     "name": "송악산",
     "region": "남",
     "climbMinutes": 30,
@@ -118,10 +144,13 @@
     "companions": ["가족", "커플", "친구"],
     "tags": ["바다 전망", "노을", "해안 절벽", "섬 조망"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "형제섬과 가파도, 마라도가 보이는 해안 둘레길을 걷는 남쪽 바다 전망 오름."
   },
   {
     "id": "gunsan-oreum",
+    "needsCheck": ["climbMinutes","difficulty"],
+    "checkNote": "소요 시간과 난이도 근거가 약함.",
     "name": "군산오름",
     "region": "남",
     "climbMinutes": 20,
@@ -129,6 +158,7 @@
     "companions": ["커플", "친구", "혼자"],
     "tags": ["바다 전망", "한라산 전망", "노을", "탁 트인 전망"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "정상에서 한라산과 산방산, 서남쪽 바다를 한꺼번에 조망할 수 있는 전망 맛집."
   },
   {
@@ -140,6 +170,7 @@
     "companions": ["친구", "커플", "혼자"],
     "tags": ["바다 전망", "산방산 조망", "노을", "가파른 계단"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "바구니 모양을 닮아 '바굼지오름'이라고도 불리며, 가파른 길 끝에서 산방산과 바다가 펼쳐진다."
   },
   {
@@ -151,10 +182,13 @@
     "companions": ["친구", "커플", "혼자"],
     "tags": ["일출", "바다 전망", "우도 조망", "가파른 계단"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "제주 동쪽 끝자락에서 성산일출봉과 우도를 내려다보는 짧지만 숨이 차는 오름."
   },
   {
     "id": "udobong",
+    "needsCheck": ["climbMinutes","rainyDayOk"],
+    "checkNote": "소요 시간과 우천 시 안전 여부 근거가 약함.",
     "name": "우도봉",
     "region": "동",
     "climbMinutes": 15,
@@ -162,10 +196,13 @@
     "companions": ["가족", "커플", "친구"],
     "tags": ["바다 전망", "초원", "등대", "섬 여행"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "우도의 푸른 초원과 등대, 바다 절벽을 짧은 걸음으로 즐기는 섬 속의 오름."
   },
   {
     "id": "eoseungsaengak",
+    "needsCheck": ["climbMinutes","rainyDayOk"],
+    "checkNote": "탐방로 편도 시간과 기상 악화 시 통제 여부 확인 필요.",
     "name": "어승생악",
     "region": "중산간",
     "climbMinutes": 30,
@@ -173,10 +210,13 @@
     "companions": ["가족", "친구", "혼자"],
     "tags": ["숲길", "한라산 전망", "안개", "탁 트인 전망"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "계단과 숲길을 따라 올라 정상에서 한라산 백록담 쪽과 제주 북쪽 바다를 함께 보는 오름."
   },
   {
     "id": "mulyeongari-oreum",
+    "needsCheck": ["difficulty","rainyDayOk"],
+    "checkNote": "계단 구간 난이도와 우천 시 상태 확인 필요.",
     "name": "물영아리오름",
     "region": "중산간",
     "climbMinutes": 25,
@@ -184,10 +224,13 @@
     "companions": ["가족", "커플", "혼자"],
     "tags": ["숲길", "습지", "분화구 호수", "생태"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "정상 분화구에 습지를 품고 있어 숲 향기와 함께 조용한 생태 산책을 즐기는 오름."
   },
   {
     "id": "geomun-oreum",
+    "needsCheck": ["climbMinutes","rainyDayOk","summary"],
+    "checkNote": "코스별 시간이 1~3시간으로 다양하고, 예약제 운영과 우천 시 통제 여부 확인 필요.",
     "name": "거문오름",
     "region": "중산간",
     "climbMinutes": 60,
@@ -195,10 +238,13 @@
     "companions": ["가족", "친구", "혼자"],
     "tags": ["숲길", "곶자왈", "세계자연유산", "해설 탐방"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "용암이 흘러내린 곶자왈 숲을 해설과 함께 걷는 세계자연유산 오름으로, 탐방 예약이 필요하다."
   },
   {
     "id": "keun-nokkome-oreum",
+    "needsCheck": ["climbMinutes","difficulty"],
+    "checkNote": "소요 시간과 '어려움' 판정 근거가 약함.",
     "name": "큰노꼬메오름",
     "region": "중산간",
     "climbMinutes": 50,
@@ -206,6 +252,7 @@
     "companions": ["친구", "혼자", "커플"],
     "tags": ["숲길", "한라산 전망", "탁 트인 전망", "능선"],
     "rainyDayOk": false,
+    "verified": false,
     "summary": "울창한 숲길과 가파른 오르막 끝에서 한라산과 서쪽 들판을 내려다보는 든든한 산행 코스."
   },
   {
@@ -217,10 +264,14 @@
     "companions": ["가족", "혼자", "커플"],
     "tags": ["바다 전망", "산책", "사찰", "도심 가까움"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "불탑사 오층석탑과 함께 짧게 올라 제주시 북쪽 바다를 내려다보는 아담한 오름."
   },
   {
     "id": "yeongjusan",
+    "image": "images/yeongjusan.png",
+    "needsCheck": ["climbMinutes","tags"],
+    "checkNote": "소요 시간과 '일출' 태그 근거가 약함.",
     "name": "영주산",
     "region": "중산간",
     "climbMinutes": 20,
@@ -228,10 +279,14 @@
     "companions": ["가족", "커플", "혼자"],
     "tags": ["계단 코스", "초원", "마을 전망", "일출"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "성읍민속마을 옆에서 계단을 따라 올라 중산간 들판과 마을을 내려다보는 오름."
   },
   {
     "id": "sangumburi",
+    "image": "images/sangumburi.png",
+    "needsCheck": ["climbMinutes","rainyDayOk","summary"],
+    "checkNote": "입장료·탐방로 길이와 오름으로 분류하는 것이 적절한지 확인 필요.",
     "name": "산굼부리",
     "region": "중산간",
     "climbMinutes": 20,
@@ -239,6 +294,7 @@
     "companions": ["가족", "커플", "친구", "혼자"],
     "tags": ["억새", "분화구", "산책", "사진 명소"],
     "rainyDayOk": true,
+    "verified": false,
     "summary": "거대한 분화구 둘레를 억새와 함께 걷는 정비된 산책길로, 날씨에 덜 구애받는다."
   }
 ]

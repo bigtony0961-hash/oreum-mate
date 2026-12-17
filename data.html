@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주 오름 데이터</title>
+<style>
+  :root {
+    --sea: #1f7f86; --sea-deep: #135a61; --sea-soft: #e3f3f2;
+    --tangerine: #f28a1d; --tangerine-soft: #fff1de;
+    --ink: #2b2f33; --muted: #5b6268; --line: #d9e3e2; --foam: #fbfaf5; --card: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --sea: #5fc4cb; --sea-deep: #8fdde2; --sea-soft: #1b3a3d; --tangerine: #f6a24a; --tangerine-soft: #3d2c14;
+            --ink: #e8ecec; --muted: #a3adb0; --line: #34413f; --foam: #141a1b; --card: #1c2425; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--foam); color: var(--ink); line-height: 1.5;
+         font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  header { padding: 28px 16px 8px; max-width: 1180px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; color: var(--sea-deep); letter-spacing: -.02em; }
+  .sub { margin: 0; color: var(--muted); font-size: 14px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 48px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; align-items: center; }
+  .toolbar input, .toolbar select {
+    font: inherit; font-size: 14px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px;
+    background: var(--card); color: var(--ink);
+  }
+  .toolbar input[type=search] { flex: 1 1 200px; min-width: 160px; }
+  .check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+  .count { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+
+  .wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px; }
+  th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  thead th { position: sticky; top: 0; background: var(--sea-soft); color: var(--sea-deep); font-size: 13px; white-space: nowrap; }
+  th.sort { cursor: pointer; user-select: none; }
+  th.sort::after { content: " ↕"; color: var(--muted); font-weight: 400; }
+  th.sort.asc::after { content: " ▲"; color: var(--sea-deep); }
+  th.sort.desc::after { content: " ▼"; color: var(--sea-deep); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: color-mix(in srgb, var(--sea-soft) 55%, transparent); }
+  td.name { font-weight: 700; white-space: nowrap; }
+  td.num { white-space: nowrap; text-align: right; }
+
+  .chip { display: inline-block; margin: 1px 3px 1px 0; padding: 1px 8px; border-radius: 999px; font-size: 12px;
+          background: var(--sea-soft); color: var(--sea-deep); white-space: nowrap; }
+  .chip.comp { background: var(--tangerine-soft); color: #b25c05; }
+  @media (prefers-color-scheme: dark) { .chip.comp { color: var(--tangerine); } }
+  .d-쉬움 { color: #2e8b57; font-weight: 700; } .d-보통 { color: #c98a00; font-weight: 700; } .d-어려움 { color: #c0392b; font-weight: 700; }
+  .rain-y { color: var(--sea-deep); font-weight: 700; } .rain-n { color: var(--muted); }
+
+  .warn { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 8px; font-size: 12px;
+          background: var(--tangerine-soft); color: #8a4a05; }
+  @media (prefers-color-scheme: dark) { .warn { color: var(--tangerine); } }
+  tr.needs td:first-child { box-shadow: inset 4px 0 0 var(--tangerine); }
+  .legend { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>제주 오름 데이터</h1>
+  <p class="sub">모든 값은 아직 공식 자료와 대조하지 않았습니다. <span class="warn">확인 필요</span> 표시는 특히 근거가 약한 항목입니다.</p>
+</header>
+<main>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="이름·태그·소개 검색" aria-label="검색">
+    <select id="region" aria-label="지역"><option value="">지역 전체</option></select>
+    <select id="diff" aria-label="난이도"><option value="">난이도 전체</option></select>
+    <select id="comp" aria-label="동행"><option value="">동행 전체</option></select>
+    <label class="check"><input type="checkbox" id="rain"> 비 오는 날 가능만</label>
+    <label class="check"><input type="checkbox" id="needs"> 확인 필요만</label>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="sort" data-k="name">이름</th>
+          <th class="sort" data-k="region">지역</th>
+          <th class="sort" data-k="climbMinutes">오르는 시간</th>
+          <th class="sort" data-k="difficulty">난이도</th>
+          <th>어울리는 동행</th>
+          <th>분위기 태그</th>
+          <th class="sort" data-k="rainyDayOk">비 오는 날</th>
+          <th>한 줄 소개</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="legend">오르는 시간은 정상까지 편도(분) 기준의 대략값입니다. 주황색 왼쪽 띠가 있는 줄은 확인이 필요한 항목이 있는 오름입니다.</p>
+</main>
+<script>
+const DATA = [
+  {
+    "id": "seongsan-ilchulbong",
+    "needsCheck": ["rainyDayOk"],
+    "checkNote": "강풍·악천후 시 입장 통제가 있고 입장료·운영 시간이 바뀔 수 있어 확인 필요.",
+    "name": "성산일출봉",
+    "region": "동",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["커플", "가족", "친구", "혼자"],
+    "tags": ["일출", "바다 전망", "분화구", "세계자연유산"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "바다에서 솟은 거대한 분화구 위로 제주에서 가장 유명한 해돋이를 맞는 곳."
+  },
+  {
+    "id": "saebyeol-oreum",
+    "name": "새별오름",
+    "region": "서",
+    "climbMinutes": 30,
+    "difficulty": "보통",
+    "companions": ["친구", "가족", "커플"],
+    "tags": ["노을", "억새", "들불축제", "탁 트인 전망"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "가을엔 억새가 일렁이고 해 질 녘엔 서쪽 하늘이 붉게 물드는 서제주의 대표 오름."
+  },
+  {
+    "id": "darangshi-oreum",
+    "needsCheck": ["summary"],
+    "checkNote": "'오름의 여왕'이라는 별칭이 따라비오름에도 쓰여 어느 쪽 별칭인지 확인 필요.",
+    "name": "다랑쉬오름",
+    "region": "동",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["커플", "친구", "혼자"],
+    "tags": ["억새", "일출", "분화구", "사진 명소"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "달처럼 둥글고 깊은 분화구가 인상적이어서 '오름의 여왕'이라 불리는 곳."
+  },
+  {
+    "id": "yongnuni-oreum",
+    "name": "용눈이오름",
+    "region": "동",
+    "climbMinutes": 20,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "혼자", "친구"],
+    "tags": ["억새", "능선", "일출", "사진 명소"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "부드러운 곡선 능선을 천천히 걷기 좋은, 오름 입문자에게 안성맞춤인 오름."
+  },
+  {
+    "id": "ttarabi-oreum",
+    "needsCheck": ["summary"],
+    "checkNote": "'오름의 여왕' 별칭이 다랑쉬오름에도 쓰여 어느 쪽 별칭인지 확인 필요.",
+    "name": "따라비오름",
+    "region": "중산간",
+    "climbMinutes": 40,
+    "difficulty": "보통",
+    "companions": ["커플", "친구", "혼자"],
+    "tags": ["억새", "노을", "능선", "분화구 세 개"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "세 개의 분화구와 여섯 개의 봉우리가 이어지는 능선이 은빛 억새로 물드는 곳."
+  },
+  {
+    "id": "abu-oreum",
+    "needsCheck": ["tags"],
+    "checkNote": "분화구 둘레 나무 종류(삼나무 등)가 정확한지 확인 필요.",
+    "name": "아부오름",
+    "region": "중산간",
+    "climbMinutes": 15,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "혼자"],
+    "tags": ["원형 분화구", "삼나무", "사진 명소", "산책"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "정상 분화구를 한 바퀴 도는 짧고 평탄한 산책길로, 가볍게 들르기 좋은 오름."
+  },
+  {
+    "id": "geum-oreum",
+    "needsCheck": ["rainyDayOk"],
+    "checkNote": "정상 구간 포장·미끄러움 여부를 확인하지 않음.",
+    "name": "금오름",
+    "region": "서",
+    "climbMinutes": 15,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "친구"],
+    "tags": ["노을", "분화구 호수", "바다 전망", "사진 명소"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "정상 분화구에 물을 품은 호수가 있고, 협재 바다 너머로 해가 지는 서쪽 명소."
+  },
+  {
+    "id": "dodubong",
+    "name": "도두봉",
+    "region": "북",
+    "climbMinutes": 10,
+    "difficulty": "쉬움",
+    "companions": ["가족", "혼자", "커플"],
+    "tags": ["바다 전망", "노을", "비행기 구경", "산책"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "공항 근처에서 10분이면 올라 제주 시내와 바다를 한눈에 담을 수 있는 작은 봉우리."
+  },
+  {
+    "id": "sarabong",
+    "name": "사라봉",
+    "region": "북",
+    "climbMinutes": 20,
+    "difficulty": "쉬움",
+    "companions": ["혼자", "가족", "커플"],
+    "tags": ["노을", "바다 전망", "산책", "도심 가까움"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "예부터 '사봉낙조'로 이름난 제주시 대표 노을 명소로, 동네 산책 코스로도 사랑받는 곳."
+  },
+  {
+    "id": "byeoldobong",
+    "name": "별도봉",
+    "region": "북",
+    "climbMinutes": 25,
+    "difficulty": "쉬움",
+    "companions": ["혼자", "커플", "친구"],
+    "tags": ["바다 전망", "해안 절벽", "산책", "숲길"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "해안 절벽을 따라 걷는 산책로에서 탁 트인 북쪽 바다를 만나는 오름."
+  },
+  {
+    "id": "songaksan",
+    "needsCheck": ["climbMinutes"],
+    "checkNote": "정상까지 시간인지 둘레길 전체(약 1시간)인지 기준이 불분명해 확인 필요.",
+    "name": "송악산",
+    "region": "남",
+    "climbMinutes": 30,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "친구"],
+    "tags": ["바다 전망", "노을", "해안 절벽", "섬 조망"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "형제섬과 가파도, 마라도가 보이는 해안 둘레길을 걷는 남쪽 바다 전망 오름."
+  },
+  {
+    "id": "gunsan-oreum",
+    "needsCheck": ["climbMinutes","difficulty"],
+    "checkNote": "소요 시간과 난이도 근거가 약함.",
+    "name": "군산오름",
+    "region": "남",
+    "climbMinutes": 20,
+    "difficulty": "보통",
+    "companions": ["커플", "친구", "혼자"],
+    "tags": ["바다 전망", "한라산 전망", "노을", "탁 트인 전망"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "정상에서 한라산과 산방산, 서남쪽 바다를 한꺼번에 조망할 수 있는 전망 맛집."
+  },
+  {
+    "id": "dansan",
+    "name": "단산",
+    "region": "남",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["친구", "커플", "혼자"],
+    "tags": ["바다 전망", "산방산 조망", "노을", "가파른 계단"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "바구니 모양을 닮아 '바굼지오름'이라고도 불리며, 가파른 길 끝에서 산방산과 바다가 펼쳐진다."
+  },
+  {
+    "id": "jimibong",
+    "name": "지미봉",
+    "region": "동",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["친구", "커플", "혼자"],
+    "tags": ["일출", "바다 전망", "우도 조망", "가파른 계단"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "제주 동쪽 끝자락에서 성산일출봉과 우도를 내려다보는 짧지만 숨이 차는 오름."
+  },
+  {
+    "id": "udobong",
+    "needsCheck": ["climbMinutes","rainyDayOk"],
+    "checkNote": "소요 시간과 우천 시 안전 여부 근거가 약함.",
+    "name": "우도봉",
+    "region": "동",
+    "climbMinutes": 15,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "친구"],
+    "tags": ["바다 전망", "초원", "등대", "섬 여행"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "우도의 푸른 초원과 등대, 바다 절벽을 짧은 걸음으로 즐기는 섬 속의 오름."
+  },
+  {
+    "id": "eoseungsaengak",
+    "needsCheck": ["climbMinutes","rainyDayOk"],
+    "checkNote": "탐방로 편도 시간과 기상 악화 시 통제 여부 확인 필요.",
+    "name": "어승생악",
+    "region": "중산간",
+    "climbMinutes": 30,
+    "difficulty": "보통",
+    "companions": ["가족", "친구", "혼자"],
+    "tags": ["숲길", "한라산 전망", "안개", "탁 트인 전망"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "계단과 숲길을 따라 올라 정상에서 한라산 백록담 쪽과 제주 북쪽 바다를 함께 보는 오름."
+  },
+  {
+    "id": "mulyeongari-oreum",
+    "needsCheck": ["difficulty","rainyDayOk"],
+    "checkNote": "계단 구간 난이도와 우천 시 상태 확인 필요.",
+    "name": "물영아리오름",
+    "region": "중산간",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["가족", "커플", "혼자"],
+    "tags": ["숲길", "습지", "분화구 호수", "생태"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "정상 분화구에 습지를 품고 있어 숲 향기와 함께 조용한 생태 산책을 즐기는 오름."
+  },
+  {
+    "id": "geomun-oreum",
+    "needsCheck": ["climbMinutes","rainyDayOk","summary"],
+    "checkNote": "코스별 시간이 1~3시간으로 다양하고, 예약제 운영과 우천 시 통제 여부 확인 필요.",
+    "name": "거문오름",
+    "region": "중산간",
+    "climbMinutes": 60,
+    "difficulty": "보통",
+    "companions": ["가족", "친구", "혼자"],
+    "tags": ["숲길", "곶자왈", "세계자연유산", "해설 탐방"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "용암이 흘러내린 곶자왈 숲을 해설과 함께 걷는 세계자연유산 오름으로, 탐방 예약이 필요하다."
+  },
+  {
+    "id": "keun-nokkome-oreum",
+    "needsCheck": ["climbMinutes","difficulty"],
+    "checkNote": "소요 시간과 '어려움' 판정 근거가 약함.",
+    "name": "큰노꼬메오름",
+    "region": "중산간",
+    "climbMinutes": 50,
+    "difficulty": "어려움",
+    "companions": ["친구", "혼자", "커플"],
+    "tags": ["숲길", "한라산 전망", "탁 트인 전망", "능선"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "울창한 숲길과 가파른 오르막 끝에서 한라산과 서쪽 들판을 내려다보는 든든한 산행 코스."
+  },
+  {
+    "id": "wondangbong",
+    "name": "원당봉",
+    "region": "북",
+    "climbMinutes": 15,
+    "difficulty": "쉬움",
+    "companions": ["가족", "혼자", "커플"],
+    "tags": ["바다 전망", "산책", "사찰", "도심 가까움"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "불탑사 오층석탑과 함께 짧게 올라 제주시 북쪽 바다를 내려다보는 아담한 오름."
+  },
+  {
+    "id": "yeongjusan",
+    "needsCheck": ["climbMinutes","tags"],
+    "checkNote": "소요 시간과 '일출' 태그 근거가 약함.",
+    "name": "영주산",
+    "region": "중산간",
+    "climbMinutes": 20,
+    "difficulty": "보통",
+    "companions": ["가족", "커플", "혼자"],
+    "tags": ["계단 코스", "초원", "마을 전망", "일출"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "성읍민속마을 옆에서 계단을 따라 올라 중산간 들판과 마을을 내려다보는 오름."
+  },
+  {
+    "id": "sangumburi",
+    "needsCheck": ["climbMinutes","rainyDayOk","summary"],
+    "checkNote": "입장료·탐방로 길이와 오름으로 분류하는 것이 적절한지 확인 필요.",
+    "name": "산굼부리",
+    "region": "중산간",
+    "climbMinutes": 20,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "친구", "혼자"],
+    "tags": ["억새", "분화구", "산책", "사진 명소"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "거대한 분화구 둘레를 억새와 함께 걷는 정비된 산책길로, 날씨에 덜 구애받는다."
+  }
+];
+const FIELD_NAME = { climbMinutes: "오르는 시간", difficulty: "난이도", rainyDayOk: "비 오는 날", summary: "한 줄 소개", tags: "태그" };
+const ORDER = { difficulty: ["쉬움", "보통", "어려움"], region: ["동", "서", "남", "북", "중산간"] };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let sortKey = null, sortDir = 1;
+
+function fillSelect(id, values) { for (const v of values) $(id).insertAdjacentHTML("beforeend", `<option>${esc(v)}</option>`); }
+fillSelect("region", ORDER.region);
+fillSelect("diff", ORDER.difficulty);
+fillSelect("comp", ["혼자", "커플", "가족", "친구"]);
+
+function rank(k, v) { return ORDER[k] ? ORDER[k].indexOf(v) : v; }
+
+function view() {
+  const q = $("q").value.trim().toLowerCase();
+  let list = DATA.filter((o) =>
+    (!$("region").value || o.region === $("region").value) &&
+    (!$("diff").value || o.difficulty === $("diff").value) &&
+    (!$("comp").value || o.companions.includes($("comp").value)) &&
+    (!$("rain").checked || o.rainyDayOk) &&
+    (!$("needs").checked || (o.needsCheck && o.needsCheck.length)) &&
+    (!q || [o.name, o.summary, ...o.tags].join(" ").toLowerCase().includes(q))
+  );
+  if (sortKey) list = [...list].sort((a, b) => {
+    const x = rank(sortKey, a[sortKey]), y = rank(sortKey, b[sortKey]);
+    return (x > y ? 1 : x < y ? -1 : 0) * sortDir;
+  });
+  $("count").textContent = `${list.length}곳 / 전체 ${DATA.length}곳`;
+  $("rows").innerHTML = list.length ? list.map((o) => {
+    const needs = o.needsCheck && o.needsCheck.length;
+    const warn = needs ? `<br><span class="warn" title="${esc(o.checkNote || "")}">확인 필요: ${o.needsCheck.map((f) => FIELD_NAME[f] || f).join("·")}</span>` : "";
+    return `<tr class="${needs ? "needs" : ""}">
+      <td class="name">${esc(o.name)}</td>
+      <td>${esc(o.region)}</td>
+      <td class="num">${o.climbMinutes}분</td>
+      <td class="d-${esc(o.difficulty)}">${esc(o.difficulty)}</td>
+      <td>${o.companions.map((c) => `<span class="chip comp">${esc(c)}</span>`).join("")}</td>
+      <td>${o.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</td>
+      <td>${o.rainyDayOk ? '<span class="rain-y">가능</span>' : '<span class="rain-n">어려움</span>'}</td>
+      <td>${esc(o.summary)}${warn}${needs && o.checkNote ? `<div class="sub" style="font-size:12px">${esc(o.checkNote)}</div>` : ""}</td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="8" class="empty">조건에 맞는 오름이 없습니다.</td></tr>`;
+}
+
+document.querySelectorAll("th.sort").forEach((th) => th.addEventListener("click", () => {
+  const k = th.dataset.k;
+  sortDir = sortKey === k ? -sortDir : 1; sortKey = k;
+  document.querySelectorAll("th.sort").forEach((t) => t.classList.remove("asc", "desc"));
+  th.classList.add(sortDir === 1 ? "asc" : "desc");
+  view();
+}));
+["q", "region", "diff", "comp", "rain", "needs"].forEach((id) => $(id).addEventListener("input", view));
+view();
+</script>
+</body>
+</html>

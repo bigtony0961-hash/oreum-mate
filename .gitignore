@@ -1,0 +1,7 @@
+# 비밀 값은 절대 올리지 않아요
+.env
+.env.*
+# 로컬 테스트용 임시 파일
+dev/queue/
+_workspace/
+shot-tmp.html

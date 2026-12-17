@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7f86">
+<title>취향 알려 주기</title>
+<style>
+  :root {
+    --sea: #1f7f86; --sea-deep: #135a61; --sea-soft: #e3f3f2;
+    --tangerine: #f28a1d; --tangerine-soft: #fff1de;
+    --ink: #2b2f33; --muted: #5b6268; --line: #d9e3e2; --foam: #fbfaf5; --card: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --sea: #5fc4cb; --sea-deep: #8fdde2; --sea-soft: #1b3a3d; --tangerine-soft: #3d2c14;
+            --ink: #e8ecec; --muted: #a3adb0; --line: #34413f; --foam: #141a1b; --card: #1c2425; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: var(--foam); color: var(--ink); line-height: 1.5; -webkit-tap-highlight-color: transparent;
+         font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+  .app { max-width: 520px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
+
+  .top { position: sticky; top: 0; z-index: 5; padding: calc(12px + env(safe-area-inset-top)) 20px 10px; background: var(--foam); }
+  .top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .back { font: inherit; font-size: 14px; font-weight: 700; color: var(--sea-deep); background: none; border: 0; padding: 8px 4px; cursor: pointer; }
+  .back:focus-visible, .choice:focus-visible, .btn:focus-visible { outline: 3px solid #f7cf3d; outline-offset: 2px; }
+  .step { font-size: 15px; color: var(--muted); } .step strong { color: var(--sea-deep); font-size: 17px; }
+  .bar { height: 8px; border-radius: 999px; background: var(--sea-soft); overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--sea), var(--tangerine)); transition: width .3s ease; }
+
+  main { flex: 1; padding: 22px 20px 120px; animation: slide .28s ease; }
+  main.back-anim { animation-name: slideBack; }
+  @keyframes slide { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+  @keyframes slideBack { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+  .emoji { font-size: 40px; margin-bottom: 6px; }
+  h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.4; letter-spacing: -.02em; }
+  .hint { margin: 0 0 20px; color: var(--muted); font-size: 15px; }
+
+  .choices { display: grid; gap: 10px; }
+  .choice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 14px 16px; text-align: left;
+            font: inherit; font-size: 17px; color: var(--ink); background: var(--card); border: 2px solid var(--line);
+            border-radius: 16px; cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
+  .choice:active { transform: scale(.985); }
+  .choice .ico { font-size: 24px; flex: none; }
+  .choice small { display: block; color: var(--muted); font-size: 13px; }
+  .choice[aria-pressed="true"] { border-color: var(--sea); background: var(--sea-soft); font-weight: 700; }
+
+  .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+         background: linear-gradient(180deg, transparent, var(--foam) 30%); }
+  .nav[hidden] { display: none; }
+  .btn { width: 100%; min-height: 54px; font: inherit; font-size: 17px; font-weight: 700; color: #fff; background: var(--tangerine);
+         border: 0; border-radius: 16px; cursor: pointer; box-shadow: 0 6px 16px rgba(242,138,29,.32); }
+  .btn:disabled { background: #cfd5d5; box-shadow: none; cursor: not-allowed; }
+  .share { margin-top: 22px; padding: 16px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); }
+  .share h3 { margin: 0 0 10px; font-size: 16px; }
+  .share input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; border: 2px solid var(--line); border-radius: 12px; }
+  .share pre { margin: 12px 0; padding: 12px; white-space: pre-wrap; word-break: keep-all; font: inherit; font-size: 14px; line-height: 1.6; background: var(--sea-soft); border-radius: 12px; }
+  .share .btn { margin-top: 0; }
+  .share small { display: block; margin-top: 8px; color: var(--muted); }
+  .btn.ghost { margin-top: 10px; color: var(--sea-deep); background: var(--card); border: 2px solid var(--line); box-shadow: none; }
+
+  .summary { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; }
+  .summary li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 15px; }
+  .summary span:first-child { color: var(--muted); }
+  .summary span:last-child { font-weight: 700; color: var(--sea-deep); text-align: right; }
+  .mine { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  .mine b { color: var(--sea-deep); }
+  .rec { margin: 0 0 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+  .rec p { margin: 8px 0 0; }
+  .foot-link { display: block; margin-top: 14px; text-align: center; font-size: 14px; color: var(--sea-deep); }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+  .fact { padding: 3px 10px; border-radius: 999px; font-size: 13px; background: var(--sea-soft); color: var(--sea-deep); }
+  .loading, .empty { margin: 0 0 14px; padding: 16px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+  .loading svg, .empty svg { display: block; width: 100%; max-height: 150px; margin: 0 auto 10px; }
+  .loading-title, .empty h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--sea-deep); }
+  .loading-sub, .empty p { margin: 0; font-size: 14px; color: var(--muted); }
+  .sun { animation: sunrise 2.4s ease-in-out infinite alternate; }
+  .hill1 { animation: sway 3s ease-in-out infinite alternate; }
+  .hill2 { animation: sway 3.6s ease-in-out infinite alternate-reverse; }
+  @keyframes sunrise { from { transform: translateY(14px); } to { transform: translateY(-6px); } }
+  @keyframes sway { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+  @media (prefers-reduced-motion: reduce) { .sun, .hill1, .hill2 { animation: none; } }
+  .pic { position: relative; margin: 0 0 12px; }
+  .pic-tag { position: absolute; left: 10px; bottom: 10px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(19, 90, 97, .85); }
+  .pic img, .pic svg { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--sea-soft); }
+  .pic figcaption { margin-top: 4px; font-size: 11px; color: var(--muted); text-align: right; }
+  .rec-head { display: flex; align-items: center; gap: 10px; }
+  .rec h2 { flex: 1; margin: 0; font-size: 20px; color: var(--sea-deep); }
+  .rank { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--tangerine); color: #fff; font-weight: 700; text-align: center; line-height: 28px; }
+  .score { font-size: 13px; color: var(--muted); }
+  .meta { font-size: 14px; color: var(--muted); }
+  .why { padding: 10px 12px; border-radius: 12px; background: var(--tangerine-soft); font-size: 15px; }
+  .chip { display: inline-block; margin: 2px 4px 0 0; padding: 1px 9px; border-radius: 999px; font-size: 12px; background: var(--sea-soft); color: var(--sea-deep); }
+  .chip.hit { background: var(--sea); color: #fff; font-weight: 700; }
+  .intro { font-size: 14px; }
+  #ai { margin: 0 0 14px; }
+  .ai-note { margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--sea-soft); color: var(--sea-deep); font-size: 14px; }
+  #ai .btn { margin-top: 0; }
+  .spin { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border: 2px solid var(--sea); border-right-color: transparent; border-radius: 50%; animation: turn .8s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  .badge-ai { font-size: 12px; font-weight: 700; color: #fff; background: var(--sea); padding: 2px 8px; border-radius: 999px; }
+  .course { padding: 10px 12px; border-radius: 12px; background: var(--sea-soft); font-size: 14px; }
+  .warn { font-size: 12px; color: #8a4a05; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="top-row">
+      <button class="back" id="back" type="button">← 이전</button>
+      <div class="step" id="step" aria-live="polite"></div>
+    </div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><div class="fill" id="fill"></div></div>
+  </div>
+  <main id="main"></main>
+  <div class="nav" id="nav"><button class="btn" id="next" type="button"></button></div>
+</div>
+
+<script src="config.js"></script>
+<script>
+/* ===== 말투·문구는 여기 한 곳에서 바꿉니다 (docs/콘셉트.md가 생기면 이 부분만 고치면 돼요) ===== */
+const COPY = {
+  next: "다음이에요",
+  submit: "추천 받기",
+  home: "홈으로",
+  doneTitle: "이런 오름은 어때요?",
+  doneText: "고르신 취향에 가장 잘 맞는 오름 세 곳이에요.",
+  summaryLabels: ["함께 가는 사람", "오늘 컨디션", "내어 줄 수 있는 시간", "보고 싶은 풍경"],
+  again: "다시 고르기",
+  dataLink: "오름 목록 구경하기"
+};
+const QUESTIONS = [
+  { key: "companion", emoji: "🧑‍🤝‍🧑", title: "누구와 가나요?", hint: "함께하는 사람에 맞춰 길을 골라 드릴게요.",
+    options: [["혼자", "🚶", "혼자"], ["커플", "💑", "연인·부부"], ["가족", "👨‍👩‍👧", "아이나 부모님과 함께"], ["친구", "🧑‍🤝‍🧑", "친구들과 왁자지껄"]] },
+  { key: "walk", emoji: "🙂", title: "오늘 컨디션은 어때요?", hint: "몸 상태에 맞는 오름을 골라 드릴게요.",
+    options: [["hard", "💪", "쌩쌩해요", "좀 걸어도 괜찮아요"], ["medium", "🙂", "보통이에요", "적당히 걸을 수 있어요"], ["easy", "😴", "조금 피곤해요", "가볍게 다녀오고 싶어요"]] },
+  { key: "time", emoji: "⏰", title: "시간은 얼마나 있나요?", hint: "오름에 쓸 수 있는 시간이에요.",
+    options: [["short", "⚡", "잠깐 들를래요", "1시간 안쪽"], ["half", "🌤️", "반나절", "2~4시간"], ["full", "🌅", "하루 종일", "느긋하게"]] },
+  { key: "scenery", emoji: "🌄", title: "어떤 풍경을 보고 싶나요?", hint: "가장 끌리는 풍경 하나만 골라 주세요.",
+    options: [["일출", "🌅", "해돋이"], ["노을", "🌇", "노을"], ["억새", "🌾", "억새 물결"], ["숲길", "🌲", "숲길 산책"], ["바다 전망", "🌊", "바다 전망"]] }
+];
+
+const STORE_KEY = "oreum-taste";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const answers = {};
+let step = 0, backAnim = false;
+
+function labelOf(q, value) { const o = q.options.find((x) => x[0] === value); return o ? o[2] : ""; }
+
+function render() {
+  const total = QUESTIONS.length;
+  $("main").className = backAnim ? "back-anim" : "";
+  $("main").style.animation = "none"; void $("main").offsetWidth; $("main").style.animation = "";
+
+  if (step >= total) return renderDone();
+
+  const q = QUESTIONS[step];
+  $("step").innerHTML = `<strong>${step + 1}</strong>/${total}`;
+  $("fill").style.width = `${((step + 1) / total) * 100}%`;
+  $("bar").setAttribute("aria-valuenow", Math.round(((step + 1) / total) * 100));
+  $("back").textContent = step === 0 ? "← " + COPY.home : "← 이전";
+  $("nav").hidden = false;
+  const last = step === total - 1;
+  $("next").textContent = last ? COPY.submit : COPY.next;
+  $("next").disabled = !answers[q.key];
+
+  $("main").innerHTML = `
+    <div class="emoji" aria-hidden="true">${q.emoji}</div>
+    <h1>${esc(q.title)}</h1>
+    <p class="hint">${esc(q.hint)}</p>
+    <div class="choices" role="group" aria-label="${esc(q.title)}">
+      ${q.options.map(([value, ico, label, sub]) => `
+        <button class="choice" type="button" data-v="${esc(value)}" aria-pressed="${answers[q.key] === value}">
+          <span class="ico" aria-hidden="true">${ico}</span>
+          <span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+        </button>`).join("")}
+    </div>`;
+  $("main").querySelectorAll(".choice").forEach((b) => b.addEventListener("click", () => {
+    answers[q.key] = b.dataset.v;
+    $("main").querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    $("next").disabled = false;
+  }));
+  window.scrollTo(0, 0);
+}
+
+/* ===== 추천 규칙: 점수표는 docs/추천규칙.md 참고 ===== */
+const OREUMS = [
+  {
+    "id": "seongsan-ilchulbong",
+    "image": "images/seongsan-ilchulbong.png",
+    "needsCheck": ["rainyDayOk"],
+    "checkNote": "강풍·악천후 시 입장 통제가 있고 입장료·운영 시간이 바뀔 수 있어 확인 필요.",
+    "name": "성산일출봉",
+    "region": "동",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["커플", "가족", "친구", "혼자"],
+    "tags": ["일출", "바다 전망", "분화구", "세계자연유산"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "바다에서 솟은 거대한 분화구 위로 제주에서 가장 유명한 해돋이를 맞는 곳."
+  },
+  {
+    "id": "saebyeol-oreum",
+    "image": "images/saebyeol-oreum.png",
+    "name": "새별오름",
+    "region": "서",
+    "climbMinutes": 30,
+    "difficulty": "보통",
+    "companions": ["친구", "가족", "커플"],
+    "tags": ["노을", "억새", "들불축제", "탁 트인 전망"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "가을엔 억새가 일렁이고 해 질 녘엔 서쪽 하늘이 붉게 물드는 서제주의 대표 오름."
+  },
+  {
+    "id": "darangshi-oreum",
+    "image": "images/darangshi-oreum.png",
+    "needsCheck": ["summary"],
+    "checkNote": "'오름의 여왕'이라는 별칭이 따라비오름에도 쓰여 어느 쪽 별칭인지 확인 필요.",
+    "name": "다랑쉬오름",
+    "region": "동",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["커플", "친구", "혼자"],
+    "tags": ["억새", "일출", "분화구", "사진 명소"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "달처럼 둥글고 깊은 분화구가 인상적이어서 '오름의 여왕'이라 불리는 곳."
+  },
+  {
+    "id": "yongnuni-oreum",
+    "image": "images/yongnuni-oreum.png",
+    "name": "용눈이오름",
+    "region": "동",
+    "climbMinutes": 20,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "혼자", "친구"],
+    "tags": ["억새", "능선", "일출", "사진 명소"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "부드러운 곡선 능선을 천천히 걷기 좋은, 오름 입문자에게 안성맞춤인 오름."
+  },
+  {
+    "id": "ttarabi-oreum",
+    "needsCheck": ["summary"],
+    "checkNote": "'오름의 여왕' 별칭이 다랑쉬오름에도 쓰여 어느 쪽 별칭인지 확인 필요.",
+    "name": "따라비오름",
+    "region": "중산간",
+    "climbMinutes": 40,
+    "difficulty": "보통",
+    "companions": ["커플", "친구", "혼자"],
+    "tags": ["억새", "노을", "능선", "분화구 세 개"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "세 개의 분화구와 여섯 개의 봉우리가 이어지는 능선이 은빛 억새로 물드는 곳."
+  },
+  {
+    "id": "abu-oreum",
+    "needsCheck": ["tags"],
+    "checkNote": "분화구 둘레 나무 종류(삼나무 등)가 정확한지 확인 필요.",
+    "name": "아부오름",
+    "region": "중산간",
+    "climbMinutes": 15,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "혼자"],
+    "tags": ["원형 분화구", "삼나무", "사진 명소", "산책"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "정상 분화구를 한 바퀴 도는 짧고 평탄한 산책길로, 가볍게 들르기 좋은 오름."
+  },
+  {
+    "id": "geum-oreum",
+    "needsCheck": ["rainyDayOk"],
+    "checkNote": "정상 구간 포장·미끄러움 여부를 확인하지 않음.",
+    "name": "금오름",
+    "region": "서",
+    "climbMinutes": 15,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "친구"],
+    "tags": ["노을", "분화구 호수", "바다 전망", "사진 명소"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "정상 분화구에 물을 품은 호수가 있고, 협재 바다 너머로 해가 지는 서쪽 명소."
+  },
+  {
+    "id": "dodubong",
+    "name": "도두봉",
+    "region": "북",
+    "climbMinutes": 10,
+    "difficulty": "쉬움",
+    "companions": ["가족", "혼자", "커플"],
+    "tags": ["바다 전망", "노을", "비행기 구경", "산책"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "공항 근처에서 10분이면 올라 제주 시내와 바다를 한눈에 담을 수 있는 작은 봉우리."
+  },
+  {
+    "id": "sarabong",
+    "name": "사라봉",
+    "region": "북",
+    "climbMinutes": 20,
+    "difficulty": "쉬움",
+    "companions": ["혼자", "가족", "커플"],
+    "tags": ["노을", "바다 전망", "산책", "도심 가까움"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "예부터 '사봉낙조'로 이름난 제주시 대표 노을 명소로, 동네 산책 코스로도 사랑받는 곳."
+  },
+  {
+    "id": "byeoldobong",
+    "name": "별도봉",
+    "region": "북",
+    "climbMinutes": 25,
+    "difficulty": "쉬움",
+    "companions": ["혼자", "커플", "친구"],
+    "tags": ["바다 전망", "해안 절벽", "산책", "숲길"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "해안 절벽을 따라 걷는 산책로에서 탁 트인 북쪽 바다를 만나는 오름."
+  },
+  {
+    "id": "songaksan",
+    "needsCheck": ["climbMinutes"],
+    "checkNote": "정상까지 시간인지 둘레길 전체(약 1시간)인지 기준이 불분명해 확인 필요.",
+    "name": "송악산",
+    "region": "남",
+    "climbMinutes": 30,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "친구"],
+    "tags": ["바다 전망", "노을", "해안 절벽", "섬 조망"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "형제섬과 가파도, 마라도가 보이는 해안 둘레길을 걷는 남쪽 바다 전망 오름."
+  },
+  {
+    "id": "gunsan-oreum",
+    "needsCheck": ["climbMinutes","difficulty"],
+    "checkNote": "소요 시간과 난이도 근거가 약함.",
+    "name": "군산오름",
+    "region": "남",
+    "climbMinutes": 20,
+    "difficulty": "보통",
+    "companions": ["커플", "친구", "혼자"],
+    "tags": ["바다 전망", "한라산 전망", "노을", "탁 트인 전망"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "정상에서 한라산과 산방산, 서남쪽 바다를 한꺼번에 조망할 수 있는 전망 맛집."
+  },
+  {
+    "id": "dansan",
+    "name": "단산",
+    "region": "남",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["친구", "커플", "혼자"],
+    "tags": ["바다 전망", "산방산 조망", "노을", "가파른 계단"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "바구니 모양을 닮아 '바굼지오름'이라고도 불리며, 가파른 길 끝에서 산방산과 바다가 펼쳐진다."
+  },
+  {
+    "id": "jimibong",
+    "name": "지미봉",
+    "region": "동",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["친구", "커플", "혼자"],
+    "tags": ["일출", "바다 전망", "우도 조망", "가파른 계단"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "제주 동쪽 끝자락에서 성산일출봉과 우도를 내려다보는 짧지만 숨이 차는 오름."
+  },
+  {
+    "id": "udobong",
+    "needsCheck": ["climbMinutes","rainyDayOk"],
+    "checkNote": "소요 시간과 우천 시 안전 여부 근거가 약함.",
+    "name": "우도봉",
+    "region": "동",
+    "climbMinutes": 15,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "친구"],
+    "tags": ["바다 전망", "초원", "등대", "섬 여행"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "우도의 푸른 초원과 등대, 바다 절벽을 짧은 걸음으로 즐기는 섬 속의 오름."
+  },
+  {
+    "id": "eoseungsaengak",
+    "needsCheck": ["climbMinutes","rainyDayOk"],
+    "checkNote": "탐방로 편도 시간과 기상 악화 시 통제 여부 확인 필요.",
+    "name": "어승생악",
+    "region": "중산간",
+    "climbMinutes": 30,
+    "difficulty": "보통",
+    "companions": ["가족", "친구", "혼자"],
+    "tags": ["숲길", "한라산 전망", "안개", "탁 트인 전망"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "계단과 숲길을 따라 올라 정상에서 한라산 백록담 쪽과 제주 북쪽 바다를 함께 보는 오름."
+  },
+  {
+    "id": "mulyeongari-oreum",
+    "needsCheck": ["difficulty","rainyDayOk"],
+    "checkNote": "계단 구간 난이도와 우천 시 상태 확인 필요.",
+    "name": "물영아리오름",
+    "region": "중산간",
+    "climbMinutes": 25,
+    "difficulty": "보통",
+    "companions": ["가족", "커플", "혼자"],
+    "tags": ["숲길", "습지", "분화구 호수", "생태"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "정상 분화구에 습지를 품고 있어 숲 향기와 함께 조용한 생태 산책을 즐기는 오름."
+  },
+  {
+    "id": "geomun-oreum",
+    "needsCheck": ["climbMinutes","rainyDayOk","summary"],
+    "checkNote": "코스별 시간이 1~3시간으로 다양하고, 예약제 운영과 우천 시 통제 여부 확인 필요.",
+    "name": "거문오름",
+    "region": "중산간",
+    "climbMinutes": 60,
+    "difficulty": "보통",
+    "companions": ["가족", "친구", "혼자"],
+    "tags": ["숲길", "곶자왈", "세계자연유산", "해설 탐방"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "용암이 흘러내린 곶자왈 숲을 해설과 함께 걷는 세계자연유산 오름으로, 탐방 예약이 필요하다."
+  },
+  {
+    "id": "keun-nokkome-oreum",
+    "needsCheck": ["climbMinutes","difficulty"],
+    "checkNote": "소요 시간과 '어려움' 판정 근거가 약함.",
+    "name": "큰노꼬메오름",
+    "region": "중산간",
+    "climbMinutes": 50,
+    "difficulty": "어려움",
+    "companions": ["친구", "혼자", "커플"],
+    "tags": ["숲길", "한라산 전망", "탁 트인 전망", "능선"],
+    "rainyDayOk": false,
+    "verified": false,
+    "summary": "울창한 숲길과 가파른 오르막 끝에서 한라산과 서쪽 들판을 내려다보는 든든한 산행 코스."
+  },
+  {
+    "id": "wondangbong",
+    "name": "원당봉",
+    "region": "북",
+    "climbMinutes": 15,
+    "difficulty": "쉬움",
+    "companions": ["가족", "혼자", "커플"],
+    "tags": ["바다 전망", "산책", "사찰", "도심 가까움"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "불탑사 오층석탑과 함께 짧게 올라 제주시 북쪽 바다를 내려다보는 아담한 오름."
+  },
+  {
+    "id": "yeongjusan",
+    "image": "images/yeongjusan.png",
+    "needsCheck": ["climbMinutes","tags"],
+    "checkNote": "소요 시간과 '일출' 태그 근거가 약함.",
+    "name": "영주산",
+    "region": "중산간",
+    "climbMinutes": 20,
+    "difficulty": "보통",
+    "companions": ["가족", "커플", "혼자"],
+    "tags": ["계단 코스", "초원", "마을 전망", "일출"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "성읍민속마을 옆에서 계단을 따라 올라 중산간 들판과 마을을 내려다보는 오름."
+  },
+  {
+    "id": "sangumburi",
+    "image": "images/sangumburi.png",
+    "needsCheck": ["climbMinutes","rainyDayOk","summary"],
+    "checkNote": "입장료·탐방로 길이와 오름으로 분류하는 것이 적절한지 확인 필요.",
+    "name": "산굼부리",
+    "region": "중산간",
+    "climbMinutes": 20,
+    "difficulty": "쉬움",
+    "companions": ["가족", "커플", "친구", "혼자"],
+    "tags": ["억새", "분화구", "산책", "사진 명소"],
+    "rainyDayOk": true,
+    "verified": false,
+    "summary": "거대한 분화구 둘레를 억새와 함께 걷는 정비된 산책길로, 날씨에 덜 구애받는다."
+  }
+];
+const POINTS = { companion: 3, scenery: 4, signature: 1 }; /* signature: 그 풍경이 오름의 첫 번째(대표) 태그일 때 */
+const FITNESS = { hard: { 어려움: 3, 보통: 2, 쉬움: 1 }, medium: { 보통: 3, 쉬움: 2, 어려움: 0 }, easy: { 쉬움: 3, 보통: 1, 어려움: 0 } };
+const COMP_TEXT = { 혼자: "혼자 가기 좋고", 커플: "둘이 가기 좋고", 가족: "가족과 함께하기 좋고", 친구: "친구와 함께하기 좋고" };
+const FIT_TEXT = { hard: () => "쌩쌩한 날 걷기 좋고", medium: () => "보통 컨디션에 맞고", easy: () => "피곤한 날에도 부담 없고" };
+const TIME_TEXT = { short: (m) => `${m}분이면 올라 잠깐 들르기 좋고`, half: (m) => `${m}분 코스라 반나절 일정에 알맞고`, full: (m) => `${m}분 코스라 하루 느긋하게 즐기기 좋고` };
+
+function timePoints(t, m) {
+  if (t === "short") return m <= 20 ? 2 : m <= 30 ? 1 : 0;
+  if (t === "half") return m <= 40 ? 2 : m <= 50 ? 1 : 0;
+  return 2; /* 하루 종일: 시간 제약이 없어 어느 오름이든 괜찮아요 */
+}
+
+function scoreOreum(o, a) {
+  const parts = []; let score = 0;
+  const sceneryHit = o.tags.includes(a.scenery);
+  if (o.companions.includes(a.companion)) { score += POINTS.companion; parts.push(COMP_TEXT[a.companion]); }
+  const fit = (FITNESS[a.walk] || {})[o.difficulty] || 0;
+  if (fit) { score += fit; parts.push(FIT_TEXT[a.walk](o)); }
+  const tp = timePoints(a.time, o.climbMinutes);
+  if (tp) { score += tp; parts.push(TIME_TEXT[a.time](o.climbMinutes)); }
+  if (sceneryHit) { score += POINTS.scenery + (o.tags[0] === a.scenery ? POINTS.signature : 0); parts.push(a.scenery === "바다 전망" ? "바다 전망이 시원하게 트여 있어요" : `${a.scenery} 풍경을 볼 수 있어요`); }
+  return { o, score, sceneryHit, reason: ruleReason(o, a, sceneryHit) };
+}
+
+/* 규칙 추천 이유: 두 문장.
+   ① 고른 답 두 가지를 받아요(컨디션 → 풍경 → 동행 → 시간 순으로 두 가지). 쉼표로 줄줄이 잇지 않아요.
+   ② 그 오름만의 정보(위치·다른 분위기 태그)로 이어서, 세 카드가 같은 문장이 되지 않게 해요.
+   '확인 필요'로 표시된 값(oreums.json의 needsCheck)은 문장에 쓰지 않아요. */
+const endIt = (s) => s.replace(/좋고$/, "좋아요").replace(/맞고$/, "맞아요").replace(/알맞고$/, "알맞아요").replace(/없고$/, "없어요");
+const hasFinal = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c % 28 !== 0; };
+const withWa = (w) => w + (hasFinal(w) ? "과" : "와");
+function regionText(r) { return r === "중산간" ? "중산간 지대" : `${r}쪽`; }
+function ruleReason(o, a, sceneryHit) {
+  const chk = o.needsCheck || [];
+  const picks = [];
+  if ((FITNESS[a.walk] || {})[o.difficulty] && !chk.includes("difficulty")) picks.push(FIT_TEXT[a.walk](o));
+  if (sceneryHit && !chk.includes("tags")) picks.push(a.scenery === "바다 전망" ? "바다 전망이 시원하게 트여 있어요" : `${a.scenery} 풍경을 볼 수 있어요`);
+  if (o.companions.includes(a.companion)) picks.push(COMP_TEXT[a.companion]);
+  if (timePoints(a.time, o.climbMinutes) && !chk.includes("climbMinutes")) picks.push(TIME_TEXT[a.time](o.climbMinutes));
+  const two = picks.slice(0, 2);
+  const s1 = two.length ? `${two.map((t, i) => (i === two.length - 1 ? endIt(t) : t)).join(" ")}.` : "이번 답과 딱 맞진 않지만 가볍게 둘러보기 좋아요.";
+  const others = chk.includes("tags") ? [] : o.tags.filter((t) => t !== a.scenery).slice(0, 2);
+  const s2 = others.length === 2 ? `${regionText(o.region)}에 있고 ${withWa(others[0])} ${others[1]} 느낌도 함께 즐길 수 있어요.`
+    : others.length === 1 ? `${regionText(o.region)}에 있고 ${others[0]} 느낌도 함께 즐길 수 있어요.`
+    : `${regionText(o.region)}에 있는 오름이에요.`;
+  return `${s1} ${s2}`;
+}
+
+/* 점수에 쓰는 값(시간·난이도·태그)이 '확인 필요'인 오름은 동점일 때 뒤로 보냅니다 */
+function usesUnsure(o) { return (o.needsCheck || []).some((f) => ["climbMinutes", "difficulty", "tags"].includes(f)) ? 1 : 0; }
+
+function recommend(a, n = 3) {
+  return OREUMS.map((o, i) => ({ ...scoreOreum(o, a), i }))
+    .sort((x, y) => y.score - x.score || y.sceneryHit - x.sceneryHit ||
+      (usesUnsure(x.o) - usesUnsure(y.o)) || x.i - y.i)
+    .slice(0, n);
+}
+
+/* '맞는 오름'의 최소 기준: 고른 풍경이 맞고, 점수가 MIN_SCORE 이상. 기준을 못 넘으면 추천하지 않고 '맞는 오름 없음' 화면을 보여 줘요. */
+const MIN_SCORE = 6;
+const ruleMatches = (a) => recommend(a, OREUMS.length).filter((r) => r.sceneryHit && r.score >= MIN_SCORE);
+/* 규칙 추천 페이지: 0쪽은 1~3위, '다시 추천 받기'를 누를 때마다 다음 3곳(끝까지 가면 처음으로) */
+function rulePage(matches, page) {
+  if (matches.length <= 3) return matches;
+  const start = (page * 3) % matches.length;
+  const out = matches.slice(start, start + 3);
+  return out.length < 3 ? out.concat(matches.slice(0, 3 - out.length)) : out;
+}
+
+/* 이미지가 없거나 불러오지 못하면 콘셉트 색(청록 바다·감귤 해·크림 하늘)으로 그린 기본 그림을 보여 줘요. 기본 그림은 AI 이미지가 아니라서 설명을 붙이지 않아요. */
+/* 오름 id로 해 위치와 능선 높낮이를 조금씩 달리해서, 이미지가 없는 카드끼리도 똑같아 보이지 않게 해요 */
+function defaultPic(o) {
+  let h = 0; for (const ch of o.id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  const sx = 70 + (h % 200), sy = 38 + (h % 34), a = 56 + (h % 40), b = 90 + ((h >> 2) % 30);
+  const tag = (o.needsCheck || []).includes("tags") ? "" : (o.tags[0] || "");
+  return `<svg role="img" aria-label="${esc(o.name)} 기본 그림" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="180" fill="#fbfaf5"/><circle cx="${sx}" cy="${sy}" r="22" fill="#f28a1d"/><path d="M0 128 Q${60 + (h % 60)} ${a} 160 112 T320 ${b} V180 H0Z" fill="#1f7f86" opacity=".55"/><path d="M0 150 Q${70 + (h % 40)} ${a + 30} 170 134 T320 ${b + 24} V180 H0Z" fill="#135a61"/></svg>${tag ? `<span class="pic-tag">${esc(tag)}</span>` : ""}`;
+}
+function picHtml(o) {
+  if (!o.image) return `<figure class="pic">${defaultPic(o)}</figure>`;
+  return `<figure class="pic"><img src="${esc(o.image)}" alt="${esc(o.name)} 일러스트" loading="lazy" onerror="var f=this.parentNode;f.innerHTML=this.dataset.fb;" data-fb="${esc(defaultPic(o))}"><figcaption>AI로 만든 이미지</figcaption></figure>`;
+}
+/* 결과 카드: 이미지 · 오름 이름 · 추천 이유 · 오르는 시간 · 난이도 (확인 필요인 값은 숫자 대신 '확인 필요'로 보여 줘요) */
+function cardHtml(r, rank) {
+  const o = r.o, chk = o.needsCheck || [];
+  const time = chk.includes("climbMinutes") ? "오르는 시간 확인 필요" : `오르는 시간 약 ${o.climbMinutes}분`;
+  const level = chk.includes("difficulty") ? "난이도 확인 필요" : `난이도 ${o.difficulty}`;
+  return `<article class="rec">
+    ${picHtml(o)}
+    <div class="rec-head"><span class="rank">${rank}</span><h2>${esc(o.name)}</h2>${r.ai ? '<span class="badge-ai">AI 추천</span>' : ""}</div>
+    ${r.title ? `<p class="meta"><strong>${esc(r.title)}</strong></p>` : ""}
+    <p class="why">💡 ${esc(r.reason)}</p>
+    ${r.tip ? `<p class="why">✨ ${esc(r.tip)}</p>` : ""}
+    ${r.course ? `<p class="course">🥾 ${esc(r.course)}</p>` : ""}
+    <p class="facts"><span class="fact">⏱ ${esc(time)}</span><span class="fact">⛰ ${esc(level)}</span></p>
+  </article>`;
+}
+
+/* 로딩 화면: 해가 오르고 능선이 일렁이는 콘셉트 그림 + 안내 문구 */
+const LOADING_HTML = `<div class="loading" role="status" aria-live="polite">
+  <svg viewBox="0 0 320 150" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="150" rx="16" fill="#fbfaf5"/>
+    <circle class="sun" cx="232" cy="64" r="20" fill="#f28a1d"/>
+    <path class="hill1" d="M0 104 Q80 56 160 92 T320 82 V150 H0Z" fill="#1f7f86" opacity=".55"/>
+    <path class="hill2" d="M0 126 Q90 80 170 112 T320 104 V150 H0Z" fill="#135a61"/>
+  </svg>
+  <p class="loading-title">오름을 고르는 중이에요</p>
+  <p class="loading-sub">고르신 취향에 맞는 길을 찾고 있어요. 잠시만요.</p>
+</div>`;
+
+/* 맞는 오름이 없을 때 보여 줄 화면 */
+const EMPTY_HTML = `<div class="empty">
+  <svg viewBox="0 0 320 150" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="150" rx="16" fill="#eef4f3"/>
+    <circle cx="232" cy="60" r="18" fill="#f28a1d" opacity=".35"/>
+    <path d="M0 108 Q80 70 160 100 T320 92 V150 H0Z" fill="#1f7f86" opacity=".3"/>
+    <path d="M0 128 Q90 94 170 118 T320 110 V150 H0Z" fill="#135a61" opacity=".55"/>
+    <rect y="70" width="320" height="34" fill="#fff" opacity=".45"/>
+  </svg>
+  <h2>딱 맞는 오름을 찾지 못했어요</h2>
+  <p>이번 취향에 꼭 맞는 오름이 목록에 없어요. 풍경이나 컨디션을 조금 바꾸면 길이 보일 수 있어요.</p>
+</div>`;
+
+/* ===== AI 추천 (설정은 config.js, 고정 지시는 prompts/system-prompt.md, 구조는 docs/AI연결구조.md) ===== */
+const AI = Object.assign({ enabled: false, endpoint: "", model: "", timeoutMs: 15000, systemPromptPath: "" }, (window.OREUM_CONFIG || {}).ai);
+const aiReady = () => AI.enabled === true && String(AI.endpoint || "").trim() !== "";
+
+/* 보내는 요청: { version, model, system, taste, candidates } */
+function buildAiRequest(a, system) {
+  return {
+    version: 1,
+    model: AI.model || undefined,
+    system: system || undefined,
+    taste: { ...a, labels: Object.fromEntries(QUESTIONS.map((q) => [q.key, labelOf(q, a[q.key])])) },
+    candidates: OREUMS.map(({ id, name, region, climbMinutes, difficulty, companions, tags, rainyDayOk, summary, needsCheck }) =>
+      ({ id, name, region, climbMinutes, difficulty, companions, tags, rainyDayOk, summary, ...(needsCheck && needsCheck.length ? { needsCheck } : {}) }))
+  };
+}
+
+/* 받는 답: { recommendations: [{ id, title?, reason, tip?, course } x 3] } — 형식이 어긋나면 오류를 던져 규칙 추천으로 넘어가요 */
+function parseAiResponse(data) {
+  if (typeof data === "string") {
+    try { data = JSON.parse(data.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { throw new Error("답을 JSON으로 읽을 수 없어요"); }
+  }
+  const list = data && data.recommendations;
+  if (!Array.isArray(list)) throw new Error("답에 recommendations가 없어요");
+  if (list.length === 0) return [];   /* AI가 '맞는 오름 없음'이라고 답한 경우 — 빈 화면을 보여 줘요 */
+  if (list.length !== 3) throw new Error(`추천이 ${list.length}곳이에요 (3곳이어야 해요)`);
+  const seen = new Set();
+  return list.map((it, i) => {
+    const o = OREUMS.find((x) => x.id === (it && it.id));
+    if (!o) throw new Error(`${i + 1}번 추천이 oreums.json에 없는 오름이에요`);
+    if (seen.has(o.id)) throw new Error("같은 오름이 두 번 추천됐어요");
+    seen.add(o.id);
+    const reason = String((it.reason || "")).trim(), course = String((it.course || "")).trim();
+    if (!reason || !course) throw new Error(`${i + 1}번 추천에 이유나 코스 설명이 비어 있어요`);
+    const one = (v) => String(v || "").replace(/\s*\n\s*/g, " ").trim();
+    return { o, reason: reason.replace(/\s*\n\s*/g, " "), course, title: one(it.title), tip: one(it.tip), ai: true };
+  });
+}
+
+async function askAi(a) {
+  if (!aiReady()) throw new Error("AI 연결 안 함");
+  let system;
+  if (AI.systemPromptPath) {
+    try { const r = await fetch(AI.systemPromptPath); if (r.ok) system = (await r.text()).split(/^---\s*$/m).slice(1).join("---").trim() || undefined; } catch (e) { /* 못 읽으면 중계 서버가 직접 읽어요 */ }
+  }
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), AI.timeoutMs);
+  try {
+    const res = await fetch(AI.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildAiRequest(a, system)), signal: ctl.signal });
+    if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
+    const text = await res.text();
+    return parseAiResponse(text);
+  } catch (e) {
+    throw new Error(e.name === "AbortError" ? "시간이 너무 오래 걸려요" : e.message);
+  } finally { clearTimeout(timer); }
+}
+
+/* ===== 결과 화면의 움직임: 로딩 → 카드(또는 '맞는 오름 없음') ===== */
+const QUICK_LOADING_MS = 600;   /* 규칙 추천은 바로 계산되지만, 고르는 느낌을 위해 아주 잠깐만 로딩 화면을 보여 줘요 */
+const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function paint(list) {
+  shown = list;
+  $("recs").innerHTML = list.length ? list.map((r, i) => cardHtml(r, i + 1)).join("") : EMPTY_HTML;
+  $("share").hidden = list.length === 0;
+  $("redo").hidden = list.length === 0;
+  $("doneTitle").textContent = list.length ? COPY.doneTitle : "맞는 오름이 없어요";
+  $("doneText").textContent = list.length ? COPY.doneText.replace("세 곳", `${["", "한", "두", "세"][Math.min(list.length, 3)]} 곳`) : "고르신 취향을 조금 바꿔서 다시 찾아볼까요?";
+  $("redo").disabled = false;
+  window.refreshShare && window.refreshShare();
+}
+function paintLoading() {
+  $("recs").innerHTML = LOADING_HTML;
+  $("share").hidden = true;
+  $("redo").disabled = true;
+}
+
+function setupResult() {
+  const box = $("ai");
+  const matches = ruleMatches(answers);
+  let page = 0, source = "rule";     /* source: 'rule'(규칙 추천) | 'ai' */
+  const note = (t) => `<p class="ai-note">${esc(t)}</p>`;
+
+  async function showRule(msg) {
+    paintLoading();
+    if (!reduceMotion()) await sleep(QUICK_LOADING_MS);
+    source = "rule";
+    paint(rulePage(matches, page));
+    aiBox(msg);
+  }
+  /* AI 칸(안내 문구 + 버튼) — AI가 연결되지 않았으면 안내만 */
+  function aiBox(msg, btnLabel) {
+    if (!aiReady()) { box.innerHTML = note("🤖 AI 추천은 아직 연결되지 않았어요. 규칙으로 고른 추천을 보여 드려요."); return; }
+    const label = btnLabel || (source === "ai" ? "규칙 추천으로 보기" : "AI에게 추천 받기");
+    box.innerHTML = `${note(msg || (source === "ai" ? "🤖 AI가 고른 추천이에요." : "원하면 AI에게도 추천을 받아 볼 수 있어요."))}<button class="btn ghost" id="aiBtn" type="button">${esc(label)}</button>`;
+    $("aiBtn").addEventListener("click", () => (source === "ai" ? showRule("규칙으로 고른 추천이에요.") : runAi()));
+  }
+  async function runAi() {
+    box.innerHTML = note("AI에게 물어보는 중이에요.");
+    paintLoading();
+    try {
+      const cards = await askAi(answers);
+      source = "ai";
+      paint(cards);
+      aiBox(cards.length ? "🤖 AI가 고른 추천이에요." : "🤖 AI도 이번 취향에 맞는 오름을 찾지 못했어요.");
+    } catch (e) {
+      source = "rule";
+      paint(rulePage(matches, page));
+      aiBox(`AI가 답하지 못해 규칙 추천을 보여 드려요. (${e.message})`, "다시 시도하기");
+    }
+  }
+
+  /* '다시 추천 받기': AI 추천 중이면 AI에게 다시 묻고, 규칙 추천이면 다음 3곳을 보여 줘요 */
+  $("redo").addEventListener("click", () => {
+    if (source === "ai") return runAi();
+    page++; showRule();
+  });
+  showRule();
+}
+
+/* ===== 결과 복사하기: 지금 화면에 보이는 추천 3곳을 친구에게 보내기 좋은 글로 만들어요 ===== */
+let shown = [];
+const SHARE = Object.assign({ serviceName: "오름 메이트", url: "" }, (window.OREUM_CONFIG || {}).share);
+function shareUrl() {
+  if (String(SHARE.url || "").trim()) return String(SHARE.url).trim();
+  if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return location.origin + location.pathname.replace(/[^/]*$/, "");
+  return "";
+}
+function firstSentence(t) { const m = String(t).match(/^.*?[.!?](?=\s|$)/); return (m ? m[0] : String(t)).trim(); }
+/* 복사 글용 한 줄 이유: AI 글은 첫 문장, 규칙 글은 첫 조건과 마지막 조건(풍경)만 남겨요 */
+function oneLineReason(r) {
+  const s = firstSentence(r.reason);
+  if (r.ai) return s;
+  const p = s.replace(/[.]$/, "").split(", ");
+  if (p.length <= 2) return s;
+  const last = p[p.length - 1];
+  return `${p[0]}, ${last}.`;
+}
+function shareText(name) {
+  const who = String(name || "").replace(/\s+/g, " ").trim();
+  const n = shown.length;
+  const lines = [who ? `${who} 님을 위한 오늘의 오름 ${n}곳` : `오늘의 오름 ${n}곳`, ""];
+  shown.forEach((r, i) => {
+    const bad = r.o.needsCheck && r.o.needsCheck.includes("climbMinutes");
+    lines.push(`${i + 1}. ${r.o.name}`, `   ${oneLineReason(r)}`, `   오르는 시간: ${bad ? "확인 필요" : `약 ${r.o.climbMinutes}분`}`, "");
+  });
+  const u = shareUrl();
+  lines.push(u ? `${SHARE.serviceName} · ${u}` : SHARE.serviceName);
+  return lines.join("\n");
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* 아래 방법으로 다시 시도해요 */ }
+  const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0";
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  ta.remove(); return ok;
+}
+function setupShare() {
+  const nameEl = $("shareName"), pre = $("sharePre"), msg = $("shareMsg");
+  const upd = () => { pre.textContent = shareText(nameEl.value); };
+  nameEl.addEventListener("input", upd);
+  $("shareBtn").addEventListener("click", async () => {
+    upd();
+    const ok = await copyText(pre.textContent);
+    msg.textContent = ok ? "복사했어요. 카톡에 붙여 넣어 보세요." : "복사하지 못했어요. 위 글을 길게 눌러 직접 복사해 주세요.";
+  });
+  window.refreshShare = upd; upd();
+}
+
+function renderDone() {
+  $("step").innerHTML = `<strong>${QUESTIONS.length}</strong>/${QUESTIONS.length}`;
+  $("fill").style.width = "100%";
+  $("back").textContent = "← 이전";
+  $("nav").hidden = true;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(answers)); } catch (e) { /* 저장소를 못 써도 화면은 보여 줘요 */ }
+  shown = [];
+  $("main").innerHTML = `
+    <div class="emoji" aria-hidden="true">🍊</div>
+    <h1 id="doneTitle">${esc(COPY.doneTitle)}</h1>
+    <p class="hint" id="doneText">${esc(COPY.doneText)}</p>
+    <p class="mine">${QUESTIONS.map((q, i) => `${esc(COPY.summaryLabels[i])}: <b>${esc(labelOf(q, answers[q.key]))}</b>`).join(" · ")}</p>
+    <div id="ai"></div>
+    <div id="recs"></div>
+    <section class="share" id="share" aria-label="결과 복사하기">
+      <h3>친구에게 보내기</h3>
+      <label for="shareName" class="hint" style="margin:0 0 6px;display:block">보낼 사람 이름 (비워도 돼요)</label>
+      <input id="shareName" type="text" maxlength="12" autocomplete="off" placeholder="예: 지현">
+      <pre id="sharePre" aria-live="polite"></pre>
+      <button class="btn" id="shareBtn" type="button">결과 복사하기</button>
+      <small id="shareMsg" role="status"></small>
+      ${shareUrl() ? "" : "<small>서비스 주소가 아직 없어서 복사 글에 주소는 빠져요. (config.js의 share.url)</small>"}
+    </section>
+    <p style="margin-top:22px">
+      <button class="btn" id="redo" type="button">다시 추천 받기</button>
+      <button class="btn ghost" id="change" type="button">취향 바꾸기</button>
+      <a class="foot-link" href="data.html">${esc(COPY.dataLink)}</a>
+    </p>`;
+  $("change").addEventListener("click", () => { step = 0; backAnim = true; render(); });
+  setupShare();
+  setupResult();
+}
+
+$("next").addEventListener("click", () => { if ($("next").disabled) return; step++; backAnim = false; render(); });
+$("back").addEventListener("click", () => {
+  if (step === 0) { location.href = "index.html"; return; }
+  step--; backAnim = true; render();
+});
+
+/* 랜딩페이지 등에서 taste.html?new 로 들어오면 이전에 골랐던 답을 지우고 첫 질문부터 새로 시작해요 */
+if (/[?&]new(=|&|$)/.test(location.search)) { try { localStorage.removeItem(STORE_KEY); } catch (e) {} }
+else { try { Object.assign(answers, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch (e) {} }
+render();
+</script>
+</body>
+</html>

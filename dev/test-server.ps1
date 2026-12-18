@@ -23,7 +23,7 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 # What the browser gets when it asks for /config.js through this server.
 $testConfig = @"
-window.OREUM_CONFIG = { ai: { enabled: true, endpoint: "/api/recommend", model: "test-subagent", timeoutMs: $(($WaitSec + 10) * 1000), systemPromptPath: "prompts/system-prompt.md" } };
+window.OREUM_CONFIG = { ai: { enabled: true, endpoint: "/api/recommend", model: "test-subagent", timeoutMs: $(($WaitSec + 10) * 1000), systemPromptPath: "prompts/system-prompt.md" }, chat: { enabled: true, endpoint: "/api/chat", timeoutMs: $(($WaitSec + 10) * 1000) } };
 "@
 
 function Send($res, [int]$code, [byte[]]$bytes, [string]$type) {
@@ -50,10 +50,17 @@ while ($listener.IsListening) {
     $path = [Uri]::UnescapeDataString($req.Url.AbsolutePath)
     Write-Host ("{0} {1} {2}" -f (Get-Date -Format 'HH:mm:ss'), $req.HttpMethod, $path)
 
-    if ($req.HttpMethod -eq 'POST' -and $path -eq '/api/recommend') {
+    if ($req.HttpMethod -eq 'POST' -and ($path -eq '/api/recommend' -or $path -eq '/api/chat')) {
       $reader = New-Object System.IO.StreamReader($req.InputStream, $utf8)
       $body = $reader.ReadToEnd()
-      try { $null = $body | ConvertFrom-Json } catch { SendText $res 400 '{"error":"request is not JSON"}' 'application/json; charset=utf-8'; continue }
+      try { $parsed = $body | ConvertFrom-Json } catch { SendText $res 400 '{"error":"request is not JSON"}' 'application/json; charset=utf-8'; continue }
+      if ($path -eq '/api/chat') {
+        # Chat: the helper answers ONLY from the oreums.json stored next to this server.
+        $oreums = [System.IO.File]::ReadAllText((Join-Path $root 'oreums.json'), $utf8) | ConvertFrom-Json
+        $q = [string]$parsed.question
+        if ($q.Length -gt 200) { $q = $q.Substring(0, 200) }
+        $body = [ordered]@{ kind = 'chat'; question = $q; history = @($parsed.history); oreums = @($oreums) } | ConvertTo-Json -Depth 10
+      }
       $id = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + ([guid]::NewGuid().ToString('N').Substring(0, 6))
       $tmp = Join-Path $queue "$id.tmp"
       $reqFile = Join-Path $queue "$id.request.json"
